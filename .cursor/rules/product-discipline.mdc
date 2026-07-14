@@ -1,0 +1,23 @@
+---
+description: Vertical-slice and design discipline so the game stays shippable
+alwaysApply: true
+---
+
+# Product discipline
+
+Before building a feature, confirm it serves `docs/GAME_DESIGN.md` and the active milestone in `docs/MILESTONES.md`.
+
+## Order of work
+
+1. Clarify fantasy + core verb
+2. Smallest Studio-playable loop
+3. Playtest feel (camera, controls, feedback)
+4. Only then expand content / meta-systems
+
+## Reject scope creep
+
+Do not implement shops, battle pass, multi-map, or complex AI unless the milestone list says so.
+
+## Feedback first
+
+Every player action needs clear audio/visual response. Silent success is a bug.

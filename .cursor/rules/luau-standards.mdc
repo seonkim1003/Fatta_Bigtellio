@@ -1,0 +1,28 @@
+---
+description: Luau coding standards for client, server, shared, and tests
+globs: "**/*.{luau,lua}"
+alwaysApply: false
+---
+
+# Luau standards
+
+- First line: `--!strict`
+- Spaces (4) for indent; StyLua is the formatter (`stylua.toml`)
+- Prefer explicit types on public functions and module exports
+- No `_G`, no stray globals
+- Side effects only in `*.server.luau` / `*.client.luau` bootstraps
+
+## Security
+
+```luau
+-- BAD: trust the client
+remotes.Buy:FireServer(itemId, price)
+
+-- GOOD: client requests intent; server decides cost
+remotes.Buy:FireServer(itemId)
+```
+
+## Remotes
+
+- Create remotes only in `src/shared/Remotes.luau`
+- Never `Instance.new("RemoteEvent")` in gameplay modules

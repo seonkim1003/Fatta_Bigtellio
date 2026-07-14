@@ -1,0 +1,25 @@
+# Roblox build outputs
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+build/
+work/
+sourcemap.json
+
+# Installed Wally packages (recreated from wally.lock)
+Packages/
+ServerPackages/
+DevPackages/
+
+# Tool and editor state
+.vscode/*.log
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Local secrets and machine-specific settings
+.env
+.env.*
+!.env.example

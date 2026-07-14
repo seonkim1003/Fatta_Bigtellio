@@ -1,0 +1,13 @@
+[package]
+name = "emine/fattie-bigetellio"
+description = "Third clean-slate iteration of Fattie Bigetellio"
+version = "0.1.0"
+license = "MIT"
+authors = ["emine"]
+realm = "shared"
+registry = "https://github.com/UpliftGames/wally-index"
+
+[dependencies]
+
+[server-dependencies]
+

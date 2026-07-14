@@ -1,0 +1,27 @@
+---
+description: Core product and engineering rules for this Roblox game
+alwaysApply: true
+---
+
+# Fattie try 3 — always
+
+This is a **Roblox** game. Rojo owns source on disk; Studio is the runtime.
+
+## Maximize fun, not systems
+
+- Prioritize a **vertical slice**: one loop that feels good in the first 60 seconds.
+- Do not add menus, monetization, data stores, or admin tools before that slice is playable.
+- Prefer deleting code over adding abstraction.
+- Filter every feature through `docs/GAME_DESIGN.md` and the active milestone in `docs/MILESTONES.md`.
+
+## Source of truth
+
+- Edit `src/**/*.luau` on disk. Do not invent Studio-only gameplay scripts.
+- Never hand-edit `Packages/`, `ServerPackages/`, `build/`, or `work/`.
+- Client → `src/client`, server → `src/server`, shared → `src/shared`.
+
+## Done means validated
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/check.ps1
+```
