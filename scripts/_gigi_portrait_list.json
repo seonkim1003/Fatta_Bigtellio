@@ -1,0 +1,14 @@
+[
+  {
+    "name": "list_roblox_studios",
+    "arguments": {}
+  },
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "get_studio_state",
+    "arguments": {}
+  }
+]

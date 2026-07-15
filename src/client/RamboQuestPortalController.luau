@@ -19,7 +19,9 @@ local function setVisible(portal: Model, visible: boolean)
             descendant.Enabled = visible
         elseif descendant:IsA("ProximityPrompt") then
             descendant:SetAttribute("LocallyQuestUnlocked", visible)
+            -- Server keeps the prompt disabled by default; enable only after Gigi quest.
             descendant.Enabled = visible
+            descendant.MaxActivationDistance = if visible then 12 else 0
         end
     end
 end

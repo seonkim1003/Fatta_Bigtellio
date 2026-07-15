@@ -5,17 +5,22 @@
 -- Paste your message into FINAL_BIRTHDAY_MESSAGE below (use newlines freely).
 
 local FOLDER_NAME = "BirthdayFinale"
-local LAYOUT_VERSION = 1
+local LAYOUT_VERSION = 2
 
 -- =============================================================================
 -- Your final message goes here. Keep line breaks for readability on the board.
 -- =============================================================================
 local FINAL_BIRTHDAY_MESSAGE = [[
-Happy birthday.
+Dear Bella,
 
-[ Paste your heartfelt message here. ]
+I hope this letter does not find you well. I always call you a fat friggin chud and i hate you and all, but you've been one of the real ones that were there for me lately.
 
-I love you.
+You fr two of the four friends that I do have yet you eat as much as like eight people which is crazy. But anyways, you always call, play roblox, and yap with me even though you be throwing strays a bit too much.
+
+Believe it or not Bella, I am grateful. Thank You fat chud.
+
+Sincerely.
+Isaac Kim
 ]]
 
 local TITLE_LINE = "HAPPY BIRTHDAY"
@@ -224,9 +229,9 @@ do
     )
     addWrappedText(beam, Enum.NormalId.Front, TITLE_LINE, NAVY, Enum.Font.GothamBold, 0.08)
     addWrappedText(beam, Enum.NormalId.Back, TITLE_LINE, NAVY, Enum.Font.GothamBold, 0.08)
-    addPointLight(pillarL, BLUSH, 1.2, 28)
-    addPointLight(pillarR, BLUSH, 1.2, 28)
-    addPointLight(beam, GOLD, 1.4, 36)
+    addPointLight(pillarL, BLUSH, 0.75, 20)
+    addPointLight(pillarR, BLUSH, 0.75, 20)
+    addPointLight(beam, GOLD, 0.85, 24)
 end
 
 -- Raised plaza.
@@ -283,22 +288,8 @@ do
 
     addWrappedText(titleBar, Enum.NormalId.Front, TITLE_LINE, NAVY, Enum.Font.GothamBold, 0.1)
     addWrappedText(titleBar, Enum.NormalId.Back, TITLE_LINE, NAVY, Enum.Font.GothamBold, 0.1)
-    addWrappedText(
-        board,
-        Enum.NormalId.Front,
-        FINAL_BIRTHDAY_MESSAGE,
-        NAVY,
-        Enum.Font.GothamMedium,
-        0.08
-    )
-    addWrappedText(
-        board,
-        Enum.NormalId.Back,
-        FINAL_BIRTHDAY_MESSAGE,
-        NAVY,
-        Enum.Font.GothamMedium,
-        0.08
-    )
+    -- Leave the board blank: the heartfelt message is delivered only by the
+    -- ScreenGui typewriter, so players are not spoiled by world text first.
 
     local subtitle =
         part(folder, "SubtitleRibbon", Vector3.new(36, 3.2, 0.7), at(centerX, 5.2, boardZ - 2.2), {
@@ -309,8 +300,8 @@ do
     addWrappedText(subtitle, Enum.NormalId.Front, SUBTITLE_LINE, NAVY, Enum.Font.Gotham, 0.1)
     addWrappedText(subtitle, Enum.NormalId.Back, SUBTITLE_LINE, NAVY, Enum.Font.Gotham, 0.1)
 
-    addPointLight(board, WARM_WHITE, 1.8, 48)
-    addPointLight(frame, ROSE, 1.1, 40)
+    addPointLight(board, WARM_WHITE, 1, 32)
+    addPointLight(frame, ROSE, 0.45, 24)
     softSparkles(pedestal)
     softSparkles(board)
 end
@@ -359,7 +350,7 @@ for index = 1, lanternCount do
             canCollide = false,
         }
     )
-    addPointLight(globe, globe.Color, 1.5, 30)
+    addPointLight(globe, globe.Color, 0.65, 20)
     -- Keep poles collide-on so the space feels anchored.
     pole.CanCollide = true
 end
@@ -418,7 +409,7 @@ for index, offset in heartOffsets do
         }
     )
     heart.Transparency = 0.15
-    addPointLight(heart, heart.Color, 0.8, 18)
+    addPointLight(heart, heart.Color, 0.3, 12)
 end
 
 -- Tiny gift boxes near the plaza front.

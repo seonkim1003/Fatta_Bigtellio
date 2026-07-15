@@ -3,7 +3,7 @@
 -- Cute tall section walls that fully isolate each scene so the next area stays secret.
 
 local FOLDER_NAME = "QuadrantBorders"
-local LAYOUT_VERSION = 3
+local LAYOUT_VERSION = 5
 
 local HEDGE = Color3.fromRGB(118, 172, 120)
 local HEDGE_DARK = Color3.fromRGB(86, 140, 96)
@@ -207,9 +207,9 @@ local crossAxis = Instance.new("Folder")
 crossAxis.Name = "CrossSectionBorders"
 crossAxis.Parent = folder
 
--- Fully closed dividers -- no doors, no gaps.
+-- Fat Chud (-X,-Z): keep left/right closed, open front/back along the magenta path.
 placeSolidWall(crossAxis, "x", 0, rimMin, rimMax)
-placeSolidWall(crossAxis, "z", 0, rimMin, rimMax)
+placeSolidWall(crossAxis, "z", 0, 0, rimMax)
 
 local demi = Instance.new("Folder")
 demi.Name = "ClassroomFinaleBorder"
@@ -220,7 +220,7 @@ local rim = Instance.new("Folder")
 rim.Name = "OuterMemoryRim"
 rim.Parent = folder
 placeSolidWall(rim, "z", rimMax, rimMin, rimMax)
-placeSolidWall(rim, "z", rimMin, rimMin, rimMax)
+placeSolidWall(rim, "z", rimMin, 0, rimMax)
 placeSolidWall(rim, "x", rimMax, rimMin, rimMax)
 placeSolidWall(rim, "x", rimMin, rimMin, rimMax)
 

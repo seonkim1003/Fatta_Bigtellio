@@ -4,7 +4,7 @@
 -- Everything is sized from the grass plate so the room survives a world rescale.
 
 local FOLDER_NAME = "FourthChunkClassroom"
-local LAYOUT_VERSION = 2
+local LAYOUT_VERSION = 4
 
 local CREAM = Color3.fromRGB(244, 232, 205)
 local WALL_GREEN = Color3.fromRGB(174, 201, 177)
@@ -54,6 +54,13 @@ local roomCenterX = (roomMinX + roomMaxX) / 2
 local roomCenterZ = (roomMinZ + roomMaxZ) / 2
 local wallHeight = math.clamp(roomDepth * 0.27, 28, 38)
 local wallThickness = 2
+local wallDecorGap = 0.1
+local westWallThickness = 0.4
+local westWallCenterX = roomMinX + wallThickness / 2 + 0.25
+local westWallInteriorX = westWallCenterX + westWallThickness / 2
+local eastWallInteriorX = roomMaxX - wallThickness / 2
+local frontWallInteriorZ = roomMinZ + wallThickness / 2
+local backWallInteriorZ = roomMaxZ - wallThickness / 2
 
 local function at(x: number, y: number, z: number): CFrame
     return grass.CFrame * CFrame.new(x, floorY + y, z)
@@ -147,9 +154,13 @@ part(
 part(
     folder,
     "WestWall",
-    Vector3.new(wallThickness, wallHeight, roomDepth),
-    at(roomMinX, wallHeight / 2, roomCenterZ),
-    { color = WALL_GREEN, material = Enum.Material.Plaster }
+    Vector3.new(westWallThickness, wallHeight, roomDepth),
+    at(westWallCenterX, wallHeight / 2, roomCenterZ),
+    {
+        color = WALL_GREEN,
+        material = Enum.Material.Plaster,
+        canCollide = false,
+    }
 )
 
 -- Put the entrance behind the final desk row so a straight, full-width route stays open.
@@ -217,7 +228,7 @@ do
         folder,
         "ClassroomSign",
         Vector3.new(1, 6, entranceWidth - 2),
-        at(roomMaxX - 1.15, wallHeight - 5, entranceCenterZ),
+        at(eastWallInteriorX - 0.5 - wallDecorGap, wallHeight - 5, entranceCenterZ),
         { color = GOLD, material = Enum.Material.Neon, canCollide = false }
     )
     addText(sign, Enum.NormalId.Right, "CLASSROOM 4-A", NAVY)
@@ -230,7 +241,7 @@ do
         folder,
         "Chalkboard",
         Vector3.new(boardWidth, 15, 1),
-        at(roomCenterX, 16, roomMinZ + 1.2),
+        at(roomCenterX, 16, frontWallInteriorZ + 0.5 + wallDecorGap),
         { color = DARK_GREEN, material = Enum.Material.Slate, canCollide = false }
     )
     addText(board, Enum.NormalId.Back, "WELCOME, CLASS!\nTODAY: BIG IDEAS + BIGGER BURGERS", CREAM)
@@ -238,7 +249,7 @@ do
         folder,
         "ChalkLedge",
         Vector3.new(boardWidth + 3, 0.8, 2.2),
-        at(roomCenterX, 8.2, roomMinZ + 2),
+        at(roomCenterX, 8.2, frontWallInteriorZ + 1.1 + wallDecorGap),
         { color = DARK_WOOD }
     )
     for index, color in { CREAM, GOLD, BLUE, RED } do
@@ -246,7 +257,7 @@ do
             folder,
             "Chalk",
             Vector3.new(2.3, 0.35, 0.35),
-            at(roomCenterX - 7 + index * 3, 8.8, roomMinZ + 1.8),
+            at(roomCenterX - 7 + index * 3, 8.8, frontWallInteriorZ + 1.1),
             { color = color, canCollide = false }
         )
     end
@@ -255,7 +266,11 @@ do
         folder,
         "Clock",
         Vector3.new(9, 9, 0.8),
-        at(roomCenterX + boardWidth / 2 + 9, wallHeight - 7, roomMinZ + 1.1),
+        at(
+            roomCenterX + boardWidth / 2 + 9,
+            wallHeight - 7,
+            frontWallInteriorZ + 0.4 + wallDecorGap
+        ),
         { color = PAPER, material = Enum.Material.Neon, canCollide = false }
     )
     addText(clock, Enum.NormalId.Back, "10:10", NAVY)
@@ -377,7 +392,7 @@ do
         library,
         "BookcaseBack",
         Vector3.new(3, 22, shelfWidth),
-        at(roomMinX + 2.4, 11.5, shelfZ),
+        at(westWallInteriorX + 1.5 + wallDecorGap, 11.5, shelfZ),
         { color = DARK_WOOD, material = Enum.Material.Wood }
     )
     for shelf = 0, 3 do
@@ -385,7 +400,7 @@ do
             library,
             "Shelf",
             Vector3.new(6, 1, shelfWidth),
-            at(roomMinX + 4, 2.5 + shelf * 6, shelfZ),
+            at(westWallInteriorX + 3 + wallDecorGap, 2.5 + shelf * 6, shelfZ),
             { color = WOOD, material = Enum.Material.Wood }
         )
     end
@@ -412,7 +427,7 @@ for _, position in windowPositions do
         folder,
         "Window",
         Vector3.new(0.8, 12, math.max(10, roomDepth * 0.1)),
-        at(roomMaxX - 1.1, wallHeight - 10, z),
+        at(eastWallInteriorX - 0.4 - wallDecorGap, wallHeight - 10, z),
         {
             color = Color3.fromRGB(129, 211, 244),
             material = Enum.Material.Glass,
@@ -437,7 +452,7 @@ for index, message in posterMessages do
         folder,
         "ClassPoster",
         Vector3.new(posterWidth, 9, 0.6),
-        at(x, wallHeight - 8, roomMaxZ - 1.2),
+        at(x, wallHeight - 8, backWallInteriorZ - 0.3 - wallDecorGap),
         {
             color = if index % 2 == 0 then GOLD else BLUE,
             material = Enum.Material.Neon,

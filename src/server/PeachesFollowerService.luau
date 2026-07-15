@@ -3,6 +3,7 @@
 -- Spawns the Giant Peaches statue as a server-owned companion that follows each
 -- player with PathfindingService (obstacle-aware waypoints + jump handling).
 
+local Debris = game:GetService("Debris")
 local InsertService = game:GetService("InsertService")
 local PathfindingService = game:GetService("PathfindingService")
 local PhysicsService = game:GetService("PhysicsService")
@@ -32,6 +33,11 @@ local HUNGER_SCREAM_TEXT = "I'm hungry!"
 local HUNGER_SCREAM_SOUND_ID = "rbxassetid://6305809364"
 local MUNCH_SOUND_ID = "rbxassetid://137096768206416"
 local MUNCH_SOUND_VOICES = 3
+local EXPLOSION_CHARGE_SOUND_ID = "rbxasset://sounds/Rocket whoosh 01.wav"
+local EXPLOSION_BLAST_SOUND_ID = "rbxasset://sounds/Rocket shot.wav"
+local EXPLOSION_DEBRIS_SOUND_ID = "rbxasset://sounds/collide.wav"
+local EXPLOSION_LAUNCH_SPEED_MIN = 45
+local EXPLOSION_LAUNCH_SPEED_MAX = 85
 local FAT_GAIN_PER_BURGER = 0.06
 local MAX_FAT_SCALE = 3
 local BODY_WIDTH_SCALE_NAME = "BodyWidthScale"
@@ -1018,24 +1024,64 @@ local function collectStretchJoints(model: Model, root: BasePart): { StretchJoin
     return joints
 end
 
-local function popLimbLikeLego(part: BasePart, root: BasePart, rng: Random)
+local function playFatalSceneSound(
+    parent: Instance,
+    name: string,
+    soundId: string,
+    volume: number,
+    playbackSpeed: number
+)
+    local sound = Instance.new("Sound")
+    sound.Name = name
+    sound.SoundId = soundId
+    sound.Volume = volume
+    sound.PlaybackSpeed = playbackSpeed
+    sound.RollOffMinDistance = 18
+    sound.RollOffMaxDistance = 180
+    sound.Parent = parent
+    sound:Play()
+end
+
+local function createExplosionAnchor(position: Vector3): BasePart
+    local anchor = Instance.new("Part")
+    anchor.Name = "FattielloExplosionEffects"
+    anchor.Size = Vector3.one
+    anchor.Position = position
+    anchor.Anchored = true
+    anchor.CanCollide = false
+    anchor.CanTouch = false
+    anchor.CanQuery = false
+    anchor.Transparency = 1
+    anchor.Parent = Workspace
+    Debris:AddItem(anchor, 6)
+    return anchor
+end
+
+local function launchExplodedPart(part: BasePart, origin: Vector3, rng: Random)
     part.Anchored = false
     part.CanCollide = true
     part.Massless = false
 
-    local outward = part.Position - root.Position
-    if outward.Magnitude < 0.2 then
-        outward = Vector3.new(rng:NextNumber(-1, 1), 1, rng:NextNumber(-1, 1))
+    local outward = part.Position - origin
+    local randomDirection =
+        Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.25, 1.15), rng:NextNumber(-1, 1))
+    if randomDirection.Magnitude < 0.1 then
+        randomDirection = Vector3.yAxis
     end
+    randomDirection = randomDirection.Unit
 
-    -- Soft tumble, not a rocket launch — pieces should feel like Lego bricks.
-    part.AssemblyLinearVelocity = outward.Unit * rng:NextNumber(8, 18)
-        + Vector3.new(0, rng:NextNumber(6, 14), 0)
+    local launchDirection = randomDirection
+    if outward.Magnitude >= 0.2 then
+        launchDirection = (outward.Unit * 0.7 + randomDirection * 0.65).Unit
+    end
+    part.AssemblyLinearVelocity = launchDirection
+            * rng:NextNumber(EXPLOSION_LAUNCH_SPEED_MIN, EXPLOSION_LAUNCH_SPEED_MAX)
+        + Vector3.new(0, rng:NextNumber(18, 34), 0)
     part.AssemblyAngularVelocity =
-        Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-6, 6), rng:NextNumber(-6, 6))
+        Vector3.new(rng:NextNumber(-18, 18), rng:NextNumber(-18, 18), rng:NextNumber(-18, 18))
 end
 
--- Freeze Fattiello, fatten her, stretch joints, then pop limbs off like Lego.
+-- Freeze Fattiello, fatten her, stretch the rig, then blast every piece apart.
 function PeachesFollowerService.playFatalFatScene(player: Player): boolean
     local session = sessions[player]
     if not session or not session.model.Parent then
@@ -1125,23 +1171,28 @@ function PeachesFollowerService.playFatalFatScene(player: Player): boolean
 
     session.humanoid.BreakJointsOnDeath = false
     local rng = Random.new()
+    local explosionOrigin = root.Position
+    local effectsAnchor = createExplosionAnchor(explosionOrigin)
+    playFatalSceneSound(effectsAnchor, "ExplosionCharge", EXPLOSION_CHARGE_SOUND_ID, 1.7, 0.72)
+    task.wait(0.45)
 
-    -- Pop extremities first, one brick at a time.
-    for _, joint in joints do
-        if not session.model.Parent then
-            return false
-        end
-        local limb = joint.part1
-        if joint.motor.Parent then
-            joint.motor:Destroy()
-        end
-        if limb.Parent then
-            popLimbLikeLego(limb, root, rng)
-        end
-        task.wait(0.16)
+    if not session.model.Parent then
+        return false
     end
 
-    -- Clear leftover welds so accessories / mesh extras fall too.
+    local explosion = Instance.new("Explosion")
+    explosion.Name = "FattielloExplosion"
+    explosion.Position = explosionOrigin
+    explosion.BlastRadius = 16
+    explosion.BlastPressure = 0
+    explosion.DestroyJointRadiusPercent = 0
+    explosion.Parent = Workspace
+
+    playFatalSceneSound(effectsAnchor, "ExplosionBlast", EXPLOSION_BLAST_SOUND_ID, 2.4, 0.8)
+    playFatalSceneSound(effectsAnchor, "ExplosionDebris", EXPLOSION_DEBRIS_SOUND_ID, 1.8, 0.72)
+
+    -- Release the entire rig on the blast frame so every limb and accessory
+    -- flies away together instead of popping off one piece at a time.
     for _, descendant in session.model:GetDescendants() do
         if
             descendant:IsA("WeldConstraint")
@@ -1153,9 +1204,8 @@ function PeachesFollowerService.playFatalFatScene(player: Player): boolean
     end
 
     for _, descendant in session.model:GetDescendants() do
-        if descendant:IsA("BasePart") and descendant.Anchored then
-            popLimbLikeLego(descendant, root, rng)
-            task.wait(0.08)
+        if descendant:IsA("BasePart") then
+            launchExplodedPart(descendant, explosionOrigin, rng)
         end
     end
 

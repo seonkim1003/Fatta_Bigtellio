@@ -9,11 +9,13 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local remotes = Remotes.get()
 
 local TRANSIT_NAME = "MemoryLaneTransit"
-local LAYOUT_VERSION = 3
+local LAYOUT_VERSION = 5
 local CART_SPEED = 6
 local END_PAUSE_SECONDS = 3
 local TELEPORT_COOLDOWN_SECONDS = 2
 local PLAY_AGAIN_COOLDOWN_SECONDS = 5
+local LETTER_DISMISS_COOLDOWN_SECONDS = 0.25
+local LETTER_TIMEOUT_SECONDS = 120
 local MEMORY_TOUR_RIDING_ATTRIBUTE = "MemoryTourRiding"
 
 local CYAN = Color3.fromRGB(75, 225, 255)
@@ -35,7 +37,6 @@ assert(grass and grass:IsA("BasePart"), "World.Grassplate is required for memory
 
 local sharedGames = world:WaitForChild("SharedGamesQuadrant")
 local chudQuadrant = world:WaitForChild("FatChudWallQuadrant")
-local classroom = world:WaitForChild("FourthChunkClassroom")
 world:WaitForChild("BirthdayFinale")
 local previous = world:FindFirstChild(TRANSIT_NAME)
 if previous then
@@ -161,6 +162,10 @@ local ramboLocal = grass.CFrame:PointToObjectSpace(ramboBounds.Position)
 local sourceCFrame = at(ramboLocal.X, 1.6, ramboLocal.Z - 28)
 local _, sourcePrompt =
     makePortal("RamboQuestPortal", sourceCFrame, "Enter Memory Lane", "MOVE TO NEXT STAGE")
+-- Hidden until each client unlocks after Gigi's quest; keep disabled server-side by default
+-- so a client-script failure cannot leave the portal interactable early.
+sourcePrompt.Enabled = false
+folder:SetAttribute("MemoryLanePortalRequiresGigiQuest", true)
 
 local arrivalZ = -quadrantSize * 0.94
 local arrivalCFrame = at(pathX, 1.6, arrivalZ)
@@ -307,6 +312,11 @@ type TourCameraFocus = {
     duration: number,
 }
 
+type TourLetter = {
+    title: string,
+    message: string,
+}
+
 local classroomMinX = -quadrantSize + 5
 local classroomMaxX = -5
 local classroomMinZ = 5
@@ -334,61 +344,80 @@ local routes: { TourRoute } = {
     },
 }
 
+-- =============================================================================
+-- Replace these three placeholders with the letters shown after each tour scene.
+-- The cart waits for every rider to dismiss the letter before teleporting onward.
+-- =============================================================================
+local routeLetters: { [number]: TourLetter } = {
+    [1] = {
+        title = "AFTER THE MEMORY LANE GAMES",
+        message = "[ Write your message for the end of the Memory Lane games here. ]",
+    },
+    [2] = {
+        title = "AFTER THE PHOTO GALLERY",
+        message = "[ Write your message for the end of the photo gallery here. ]",
+    },
+    [3] = {
+        title = "AFTER THE CLASSROOM",
+        message = "[ Write your message for the end of the classroom here. ]",
+    },
+}
+
 local dialogueByRoute: { [number]: { TourDialogueLine } } = {
     [1] = {
         {
             progress = 0.08,
             speaker = "Rambo",
-            text = "Gigi, remember? These are all the games Isaac and Bella played together.",
+            text = "Gigi, look! These are all the games Isaac and Bella played together.",
         },
         {
             progress = 0.34,
             speaker = "Gigi",
-            text = "Oh my gosh, yeah! I heard Isaac had such a fun time playing them with Bella.",
+            text = "Wait you’re right. I heard Isaac had a fun time whenever he played with Bella.",
         },
         {
             progress = 0.67,
             speaker = "Rambo",
-            text = "Every little game became a big memory when they played it together.",
+            text = "He really appreciated it when Bella was there for him to talk to.",
         },
     },
     [2] = {
         {
             progress = 0.12,
             speaker = "Gigi",
-            text = "Look at all these pictures! Bella made every moment camera-worthy.",
+            text = "Look at all these pictures! Bella is SUCH A FAT CHUD.",
         },
         {
             progress = 0.5,
             speaker = "Rambo",
-            text = "Even the silly ones.",
+            text = "Damn Bella gotta lose some weight on these ones.",
         },
         {
             progress = 0.68,
             speaker = "Gigi",
-            text = "Especially the silly ones! Those are always the best.",
+            text = "Hahahahah look its Bella in a hotdog costume. She’s such a biggie",
         },
     },
     [3] = {
         {
             progress = 0.1,
             speaker = "Gigi",
-            text = "And this classroom... I bet Isaac and Bella learned how to make each other laugh here.",
+            text = "Oh this is Sakonju’s AP World class. I heard Isaac had a fun time here due to chuds like Bella",
         },
         {
             progress = 0.46,
             speaker = "Rambo",
-            text = "Best lesson there is.",
+            text = "He always appreciated it when Bella asked for help, cuz it felt like he felt needed.",
         },
         {
             progress = 0.72,
             speaker = "Gigi",
-            text = "Rambo, do you think she knows how loved she is?",
+            text = "Rambo, do you think she knows that Isaac appreciates her?",
         },
         {
             progress = 0.9,
             speaker = "Rambo",
-            text = "She will now. One last stop.",
+            text = "Isaac always calls her a fat chud, so im not too sure. Lets hope.",
         },
     },
 }
@@ -430,13 +459,13 @@ for index, progress in { 0.12, 0.31, 0.5, 0.69, 0.88 } do
     addCameraFocus(2, progress, chudQuadrant, string.format("ChudWall_%02d", index), 3)
 end
 
-addCameraFocus(3, 0.12, classroom, "StudentDesk_04_06", 2.8)
-addCameraFocus(3, 0.34, classroom, "TeacherStation", 2.8)
-addCameraFocus(3, 0.58, classroom, "ClassLibrary", 2.8)
-addCameraFocus(3, 0.8, classroom, "ReadingCorner", 2.8)
+-- The AP World classroom intentionally has no camera-focus animation.
 
 local finalMessageDestination = at(-quadrantSize / 2, 5, quadrantSize / 2 + 18)
     * CFrame.Angles(0, math.rad(180), 0)
+
+local DEFAULT_JUMP_HEIGHT = 7.2
+local DEFAULT_JUMP_POWER = 50
 
 local distance = 0
 local pauseRemaining = 0
@@ -444,8 +473,15 @@ local tripActive = false
 local resetting = false
 local routeIndex = 1
 local activePassengers: { Player } = {}
+local seatByPlayer: { [Player]: Seat } = {}
+local savedJumpHeightByPlayer: { [Player]: number } = {}
+local savedJumpPowerByPlayer: { [Player]: number } = {}
 local nextDialogueIndex = 1
 local nextCameraFocusIndex = 1
+local awaitingLetterRoute: number? = nil
+local letterDeadline = 0
+local pendingLetterDismissals: { [Player]: boolean } = {}
+local lastLetterDismissClock: { [Player]: number } = {}
 type AttachedDog = {
     model: Model,
     originalParent: Instance,
@@ -464,16 +500,116 @@ local function hasRider(): boolean
     return false
 end
 
+local function playerFromHumanoid(humanoid: Humanoid): Player?
+    local character = humanoid.Parent
+    if character and character:IsA("Model") then
+        return Players:GetPlayerFromCharacter(character)
+    end
+    return nil
+end
+
+local function lockHumanoidInSeat(humanoid: Humanoid)
+    humanoid.Jump = false
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+    if humanoid.UseJumpPower then
+        humanoid.JumpPower = 0
+    end
+    humanoid.JumpHeight = 0
+end
+
+local function unlockHumanoidJump(player: Player, humanoid: Humanoid)
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+    humanoid.JumpHeight = savedJumpHeightByPlayer[player] or DEFAULT_JUMP_HEIGHT
+    if humanoid.UseJumpPower then
+        humanoid.JumpPower = savedJumpPowerByPlayer[player] or DEFAULT_JUMP_POWER
+    end
+end
+
 local function rememberBoardingPlayers()
     table.clear(activePassengers)
+    table.clear(seatByPlayer)
     for _, seat in tourSeats do
         local humanoid = seat.Occupant
-        local character = if humanoid then humanoid.Parent else nil
-        local player = if character and character:IsA("Model")
-            then Players:GetPlayerFromCharacter(character)
-            else nil
-        if player then
+        local player = if humanoid then playerFromHumanoid(humanoid) else nil
+        if player and humanoid then
             table.insert(activePassengers, player)
+            seatByPlayer[player] = seat
+            if savedJumpHeightByPlayer[player] == nil then
+                local jumpHeight = humanoid.JumpHeight
+                savedJumpHeightByPlayer[player] = if jumpHeight > 0
+                    then jumpHeight
+                    else DEFAULT_JUMP_HEIGHT
+            end
+            if savedJumpPowerByPlayer[player] == nil then
+                local jumpPower = humanoid.JumpPower
+                savedJumpPowerByPlayer[player] = if jumpPower > 0
+                    then jumpPower
+                    else DEFAULT_JUMP_POWER
+            end
+            lockHumanoidInSeat(humanoid)
+        end
+    end
+end
+
+local function findOpenTourSeat(): Seat?
+    for _, seat in tourSeats do
+        if seat.Occupant == nil then
+            return seat
+        end
+    end
+    return nil
+end
+
+-- Keep riders welded to the cart until the Classroom route finishes and the
+-- finale dump runs. Jumping out mid-tour must not abort the memory tour.
+local function enforceSeatLock()
+    if not tripActive or resetting then
+        return
+    end
+
+    for _, seat in tourSeats do
+        local humanoid = seat.Occupant
+        local player = if humanoid then playerFromHumanoid(humanoid) else nil
+        if player and humanoid then
+            seatByPlayer[player] = seat
+            if not table.find(activePassengers, player) then
+                table.insert(activePassengers, player)
+            end
+            if savedJumpHeightByPlayer[player] == nil then
+                savedJumpHeightByPlayer[player] = DEFAULT_JUMP_HEIGHT
+            end
+            if savedJumpPowerByPlayer[player] == nil then
+                savedJumpPowerByPlayer[player] = DEFAULT_JUMP_POWER
+            end
+            player:SetAttribute(MEMORY_TOUR_RIDING_ATTRIBUTE, true)
+            lockHumanoidInSeat(humanoid)
+        end
+    end
+
+    for _, player in activePassengers do
+        if not player.Parent then
+            continue
+        end
+
+        local character = player.Character
+        local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+        if not character or not humanoid or humanoid.Health <= 0 then
+            continue
+        end
+
+        local assigned = seatByPlayer[player]
+        if assigned and assigned.Parent and assigned.Occupant == humanoid then
+            lockHumanoidInSeat(humanoid)
+            continue
+        end
+
+        local seat = if assigned and assigned.Parent then assigned else findOpenTourSeat()
+        if seat then
+            seatByPlayer[player] = seat
+            lockHumanoidInSeat(humanoid)
+            if seat.Occupant ~= humanoid then
+                seat:Sit(humanoid)
+            end
         end
     end
 end
@@ -625,8 +761,60 @@ local function sendCameraFocusThrough(progress: number)
     end
 end
 
+local function beginRouteLetter(route: number)
+    local letter = routeLetters[route]
+    if not letter then
+        return
+    end
+
+    awaitingLetterRoute = route
+    letterDeadline = os.clock() + LETTER_TIMEOUT_SECONDS
+    table.clear(pendingLetterDismissals)
+
+    for _, player in activePassengers do
+        if player.Parent then
+            pendingLetterDismissals[player] = true
+            remotes.MemoryTourLetterShow:FireClient(player, {
+                route = route,
+                title = letter.title,
+                message = letter.message,
+            })
+        end
+    end
+end
+
+local function routeLetterFinished(): boolean
+    if not awaitingLetterRoute then
+        return false
+    end
+    if os.clock() >= letterDeadline then
+        return true
+    end
+    for player in pendingLetterDismissals do
+        if player.Parent then
+            return false
+        end
+    end
+    return true
+end
+
+remotes.MemoryTourLetterDismissed.OnServerEvent:Connect(function(player: Player, route: any)
+    local now = os.clock()
+    if now - (lastLetterDismissClock[player] or 0) < LETTER_DISMISS_COOLDOWN_SECONDS then
+        return
+    end
+    lastLetterDismissClock[player] = now
+
+    if typeof(route) ~= "number" or route % 1 ~= 0 then
+        return
+    end
+    if route ~= awaitingLetterRoute or pendingLetterDismissals[player] ~= true then
+        return
+    end
+    pendingLetterDismissals[player] = nil
+end)
+
 local function sendRidersToFinalMessage()
-    detachDogsFromCart()
     local passengers: { Player } = {}
     local included: { [Player]: boolean } = {}
 
@@ -651,8 +839,31 @@ local function sendRidersToFinalMessage()
     for _, player in activePassengers do
         includePlayer(player)
     end
+    -- The riding attribute is a server-owned fallback if Seat.Occupant clears
+    -- on the exact frame the anchored cart reaches the route endpoint.
+    for _, player in Players:GetPlayers() do
+        if player:GetAttribute(MEMORY_TOUR_RIDING_ATTRIBUTE) == true then
+            includePlayer(player)
+        end
+    end
 
+    detachDogsFromCart()
+
+    -- Final stage reached: release the seat lock so riders can leave the cart.
+    for _, player in passengers do
+        player:SetAttribute(MEMORY_TOUR_RIDING_ATTRIBUTE, false)
+        local character = player.Character
+        local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+        if humanoid then
+            unlockHumanoidJump(player, humanoid)
+        end
+    end
+    table.clear(seatByPlayer)
+
+    -- Prevent Roblox from immediately recreating a SeatWeld while the rider is
+    -- still overlapping the anchored cart seat.
     for _, seat in tourSeats do
+        seat.Disabled = true
         local humanoid = seat.Occupant
         if humanoid then
             humanoid.Sit = false
@@ -680,7 +891,10 @@ local function sendRidersToFinalMessage()
                 root.AssemblyLinearVelocity = Vector3.zero
                 root.AssemblyAngularVelocity = Vector3.zero
             end
+            unlockHumanoidJump(player, humanoid)
         end
+        savedJumpHeightByPlayer[player] = nil
+        savedJumpPowerByPlayer[player] = nil
     end
 
     local function placePassengersAtFinale()
@@ -694,14 +908,19 @@ local function sendRidersToFinalMessage()
     end
 
     resetting = true
-    placePassengersAtFinale()
-    task.delay(0.25, function()
+    task.spawn(function()
+        -- Give the engine one physics step to remove its internal seated state
+        -- before moving either the character or the cart.
+        RunService.Heartbeat:Wait()
+        placePassengersAtFinale()
+        RunService.Heartbeat:Wait()
+
         if not cart.Parent then
             return
         end
 
         -- Reset only after Roblox has processed the forced unseat. Reapply the
-        -- finale position afterward as a final guard against a delayed weld.
+        -- finale position after the cart moves as a guard against a late weld.
         cart:PivotTo(routes[1].startCFrame)
         routeIndex = 1
         distance = 0
@@ -710,6 +929,12 @@ local function sendRidersToFinalMessage()
         nextCameraFocusIndex = 1
         cart:SetAttribute("TourStage", routes[1].name)
         placePassengersAtFinale()
+
+        RunService.Heartbeat:Wait()
+        placePassengersAtFinale()
+        for _, seat in tourSeats do
+            seat.Disabled = false
+        end
         for _, player in passengers do
             if player.Parent then
                 remotes.MemoryFinaleReveal:FireClient(player)
@@ -746,6 +971,28 @@ RunService.Heartbeat:Connect(function(deltaTime: number)
         attachDogsToCart()
         tripActive = true
         pauseRemaining = END_PAUSE_SECONDS
+        enforceSeatLock()
+        return
+    end
+
+    enforceSeatLock()
+
+    if awaitingLetterRoute then
+        if routeLetterFinished() then
+            local completedRoute = awaitingLetterRoute
+            awaitingLetterRoute = nil
+            letterDeadline = 0
+            table.clear(pendingLetterDismissals)
+
+            if completedRoute < #routes then
+                beginRoute(completedRoute + 1)
+                pauseRemaining = END_PAUSE_SECONDS
+            else
+                tripActive = false
+                pauseRemaining = 0
+                sendRidersToFinalMessage()
+            end
+        end
         return
     end
 
@@ -763,14 +1010,7 @@ RunService.Heartbeat:Connect(function(deltaTime: number)
         distance = routeLength
         teleportCart(route.endCFrame)
 
-        if routeIndex < #routes then
-            beginRoute(routeIndex + 1)
-            pauseRemaining = END_PAUSE_SECONDS
-        else
-            tripActive = false
-            pauseRemaining = 0
-            sendRidersToFinalMessage()
-        end
+        beginRouteLetter(routeIndex)
         return
     end
 

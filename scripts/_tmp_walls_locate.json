@@ -1,0 +1,27 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 45000,
+    "arguments": {
+      "datamodel_type": "Client",
+      "code": "local cam = workspace.CurrentCamera\nlocal player = game.Players.LocalPlayer\nlocal hrp = player.Character and player.Character:FindFirstChild('HumanoidRootPart')\nlocal sel = {}\nfor _, s in game:GetService('Selection'):Get() do\n  table.insert(sel, s:GetFullName() .. ':' .. s.ClassName)\nend\nreturn {\n  camPos = cam and {math.floor(cam.CFrame.Position.X), math.floor(cam.CFrame.Position.Y), math.floor(cam.CFrame.Position.Z)} or nil,\n  camLook = cam and {math.floor(cam.CFrame.LookVector.X*100)/100, math.floor(cam.CFrame.LookVector.Y*100)/100, math.floor(cam.CFrame.LookVector.Z*100)/100} or nil,\n  playerPos = hrp and {math.floor(hrp.Position.X), math.floor(hrp.Position.Y), math.floor(hrp.Position.Z)} or nil,\n  selection = sel,\n}"
+    }
+  },
+  {
+    "name": "search_game_tree",
+    "arguments": {
+      "keywords": "Laser,Maze,Obby,Obstacle,Corridor,Hall,Room,Purple,Barrier",
+      "max_depth": 5,
+      "head_limit": 80
+    }
+  },
+  {
+    "name": "screen_capture",
+    "arguments": { "capture_id": "WallsView" },
+    "timeoutMs": 60000
+  }
+]

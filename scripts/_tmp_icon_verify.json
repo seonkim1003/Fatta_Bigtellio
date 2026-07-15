@@ -1,0 +1,40 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 30000,
+    "arguments": {
+      "datamodel_type": "Server",
+      "code": "local players = game:GetService('Players')\nlocal player = players:GetPlayers()[1]\nif not player then return {ok=false, reason='no player'} end\nlocal char = player.Character or player.CharacterAdded:Wait()\nlocal hrp = char:WaitForChild('HumanoidRootPart')\nlocal rambo = workspace.World.RamboDisplay.Rambo\nlocal cf = rambo:GetBoundingBox()\nhrp.CFrame = CFrame.new(cf.Position + Vector3.new(0, 3, 8))\nlocal remotes = game.ReplicatedStorage:WaitForChild('GameRemotes')\nremotes.RamboDialogueStart:FireClient(player, {\n  lines = {'Woof. Name\\'s Rambo.', 'Icon check after EditableImage enable.'},\n  awaitChoice = false,\n})\nreturn {ok=true, pos=tostring(hrp.Position)}"
+    }
+  },
+  {
+    "name": "user_keyboard_input",
+    "timeoutMs": 20000,
+    "arguments": {
+      "datamodel_type": "Client",
+      "actions": [{ "action": "wait", "wait_time_ms": 2000 }]
+    }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 30000,
+    "arguments": {
+      "datamodel_type": "Client",
+      "code": "local pg = game.Players.LocalPlayer.PlayerGui\nlocal gui = pg:FindFirstChild('RamboDialogueGui')\nif not gui then return {ok=false, reason='no gui'} end\ngui.Enabled = true\nlocal portrait = gui:FindFirstChild('Portrait', true)\nlocal face = portrait and portrait:FindFirstChild('Face')\nlocal mosaic = portrait and portrait:FindFirstChild('RamboFaceMosaic')\nlocal info = {\n  ok = true,\n  enabled = gui.Enabled,\n  faceVisible = face and face.Visible,\n  mosaicExists = mosaic ~= nil,\n  faceImage = face and face.Image or nil,\n  imageContent = face and tostring(face.ImageContent) or nil,\n}\nif face then\n  local okObj, obj = pcall(function() return face.ImageContent.Object end)\n  info.objectOk = okObj\n  if okObj and obj then\n    info.objectClass = obj.ClassName\n    if obj:IsA('EditableImage') then\n      info.editableSize = tostring(obj.Size)\n    end\n  end\nend\n-- try create EditableImage to confirm API\nlocal AssetService = game:GetService('AssetService')\nlocal okCreate, created = pcall(function()\n  local ei = AssetService:CreateEditableImage({ Size = Vector2.new(4, 4) })\n  return ei.ClassName .. ':' .. tostring(ei.Size)\nend)\ninfo.createEditableImageOk = okCreate\ninfo.createEditableImage = tostring(created)\nreturn info"
+    }
+  },
+  {
+    "name": "screen_capture",
+    "arguments": { "capture_id": "RamboIconAfterEnable" },
+    "timeoutMs": 60000
+  },
+  {
+    "name": "get_console_output",
+    "arguments": {},
+    "timeoutMs": 30000
+  }
+]

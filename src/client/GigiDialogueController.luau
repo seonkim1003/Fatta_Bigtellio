@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 local GigiDialogue = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GigiDialogue"))
+local DialoguePortrait = require(script.Parent.DialoguePortrait)
 local FlightController = require(script.Parent.FlightController)
 
 local CAMERA_TWEEN_INFO = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -294,6 +295,7 @@ local function ensureGui()
     panel.BackgroundColor3 = Color3.fromRGB(28, 18, 36)
     panel.BackgroundTransparency = 0.12
     panel.BorderSizePixel = 0
+    panel.ClipsDescendants = false
     panel.Parent = screenGui
 
     local corner = Instance.new("UICorner")
@@ -306,11 +308,14 @@ local function ensureGui()
     stroke.Transparency = 0.25
     stroke.Parent = panel
 
+    local textLeft = DialoguePortrait.contentLeftOffset()
+    DialoguePortrait.mountGigi(panel, Color3.fromRGB(255, 170, 210), "TopLeft")
+
     local speaker = Instance.new("TextLabel")
     speaker.Name = "Speaker"
     speaker.BackgroundTransparency = 1
-    speaker.Position = UDim2.fromOffset(22, 14)
-    speaker.Size = UDim2.new(1, -44, 0, 26)
+    speaker.Position = UDim2.fromOffset(textLeft, 14)
+    speaker.Size = UDim2.new(1, -(textLeft + 22), 0, 26)
     speaker.Font = Enum.Font.GothamBold
     speaker.Text = GigiDialogue.SPEAKER
     speaker.TextColor3 = Color3.fromRGB(255, 190, 220)
@@ -322,8 +327,8 @@ local function ensureGui()
     local body = Instance.new("TextLabel")
     body.Name = "Body"
     body.BackgroundTransparency = 1
-    body.Position = UDim2.fromOffset(22, 46)
-    body.Size = UDim2.new(1, -44, 0, 64)
+    body.Position = UDim2.fromOffset(textLeft, 46)
+    body.Size = UDim2.new(1, -(textLeft + 22), 0, 64)
     body.Font = Enum.Font.GothamMedium
     body.Text = ""
     body.TextColor3 = Color3.fromRGB(255, 246, 250)
@@ -337,8 +342,8 @@ local function ensureGui()
     local hint = Instance.new("TextLabel")
     hint.Name = "Hint"
     hint.BackgroundTransparency = 1
-    hint.Position = UDim2.new(0, 22, 1, -34)
-    hint.Size = UDim2.new(1, -44, 0, 22)
+    hint.Position = UDim2.new(0, textLeft, 1, -34)
+    hint.Size = UDim2.new(1, -(textLeft + 22), 0, 22)
     hint.Font = Enum.Font.Gotham
     hint.Text = ""
     hint.TextColor3 = Color3.fromRGB(220, 200, 210)
@@ -545,7 +550,6 @@ function GigiDialogueController.start()
     end
     started = true
 
-    ensureGui()
     local remotes = Remotes.get()
 
     remotes.GigiDialogueStart.OnClientEvent:Connect(function(payload: any)

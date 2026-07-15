@@ -17,11 +17,51 @@ local ARRIVAL_PAUSE_SECONDS = 3
 local REVEAL_DELAY_SECONDS = 2
 local SECONDS_PER_CHARACTER = 0.035
 local PLAY_AGAIN_DELAY_SECONDS = 10
+local FINAL_MESSAGE_GUI_NAME = "FinalMessageRevealGui"
+local FINAL_MESSAGE_ACTIVE_ATTRIBUTE = "MemoryFinaleRevealActive"
+local FEAST_HUD_NAMES = {
+    FlightGui = true,
+    ButterCountGui = true,
+    BurgerCountGui = true,
+    ObjectiveHintGui = true,
+}
 
 local active = false
 local started = false
+local feastHiddenGuis: { [string]: boolean } = {}
 
 local MemoryFinaleController = {}
+
+local function destroyExistingFinalMessageGuis()
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    for _, child in playerGui:GetChildren() do
+        if child.Name == FINAL_MESSAGE_GUI_NAME and child:IsA("ScreenGui") then
+            child:Destroy()
+        end
+    end
+end
+
+local function hideGameplayHudForFeast()
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    table.clear(feastHiddenGuis)
+    for _, child in playerGui:GetChildren() do
+        if child:IsA("ScreenGui") and FEAST_HUD_NAMES[child.Name] and child.Enabled then
+            feastHiddenGuis[child.Name] = true
+            child.Enabled = false
+        end
+    end
+end
+
+local function restoreGameplayHudAfterFeast()
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    for name in feastHiddenGuis do
+        local gui = playerGui:FindFirstChild(name)
+        if gui and gui:IsA("ScreenGui") then
+            gui.Enabled = true
+        end
+    end
+    table.clear(feastHiddenGuis)
+end
 
 local function findMessageBoard(): BasePart?
     local world = Workspace:FindFirstChild("World")
@@ -34,8 +74,10 @@ local function findMessageBoard(): BasePart?
 end
 
 local function createMessageGui(): (ScreenGui, Frame, TextLabel)
+    destroyExistingFinalMessageGuis()
+
     local gui = Instance.new("ScreenGui")
-    gui.Name = "FinalMessageRevealGui"
+    gui.Name = FINAL_MESSAGE_GUI_NAME
     gui.ResetOnSpawn = false
     gui.IgnoreGuiInset = true
     gui.DisplayOrder = 100
@@ -54,6 +96,7 @@ local function createMessageGui(): (ScreenGui, Frame, TextLabel)
     message.Position = UDim2.fromScale(0.5, 0.46)
     message.Size = UDim2.fromScale(0.78, 0.74)
     message.BackgroundTransparency = 1
+    message.Text = ""
     message.TextColor3 = Color3.fromRGB(255, 244, 230)
     message.TextTransparency = 1
     message.TextXAlignment = Enum.TextXAlignment.Center
@@ -68,15 +111,17 @@ local function createMessageGui(): (ScreenGui, Frame, TextLabel)
     textConstraint.MaxTextSize = 42
     textConstraint.Parent = message
 
-    gui.Parent = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+    gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
     return gui, background, message
 end
 
 local function revealFinalMessage()
-    if active then
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    if active or playerGui:GetAttribute(FINAL_MESSAGE_ACTIVE_ATTRIBUTE) == true then
         return
     end
     active = true
+    playerGui:SetAttribute(FINAL_MESSAGE_ACTIVE_ATTRIBUTE, true)
     MemoryTourDialogueController.stop()
     MemoryTourCameraController.stop()
 
@@ -88,6 +133,7 @@ local function revealFinalMessage()
     local camera = Workspace.CurrentCamera
     if not board or not camera then
         active = false
+        playerGui:SetAttribute(FINAL_MESSAGE_ACTIVE_ATTRIBUTE, nil)
         return
     end
 
@@ -112,18 +158,20 @@ local function revealFinalMessage()
     cameraTween.Completed:Wait()
 
     task.wait(REVEAL_DELAY_SECONDS)
-    messageLabel.Text = messageText
-    messageLabel.MaxVisibleGraphemes = 0
+    messageLabel.Text = ""
     TweenService:Create(background, BACKGROUND_TWEEN, { BackgroundTransparency = 0.04 }):Play()
     local textTween = TweenService:Create(messageLabel, BACKGROUND_TWEEN, { TextTransparency = 0 })
     textTween:Play()
     textTween.Completed:Wait()
 
+    -- True typewriter only: grow Text character-by-character (no pre-written ghost pass).
     local characterCount = utf8.len(messageText) or #messageText
     for index = 1, characterCount do
-        messageLabel.MaxVisibleGraphemes = index
+        local offset = utf8.offset(messageText, index + 1)
+        messageLabel.Text = if offset then string.sub(messageText, 1, offset - 1) else messageText
         task.wait(SECONDS_PER_CHARACTER)
     end
+    messageLabel.Text = messageText
 
     task.wait(PLAY_AGAIN_DELAY_SECONDS)
     if not active or not background.Parent then
@@ -232,6 +280,50 @@ local function showReaction(message: string)
     end)
 end
 
+local function showFeastInstruction()
+    local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+    local previous = playerGui:FindFirstChild("FeastInstructionGui")
+    if previous then
+        previous:Destroy()
+    end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "FeastInstructionGui"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 85
+
+    local label = Instance.new("TextLabel")
+    label.Name = "Instruction"
+    label.AnchorPoint = Vector2.new(0.5, 1)
+    label.Position = UDim2.fromScale(0.5, 0.94)
+    label.Size = UDim2.fromScale(0.76, 0.1)
+    label.BackgroundColor3 = Color3.fromRGB(45, 30, 24)
+    label.BackgroundTransparency = 0.12
+    label.BorderSizePixel = 0
+    label.Text = "RAMBO IS EQUIPPED — CLICK, TAP, OR PRESS RT TO TAKE 3 BITES. THEN EAT GIGI."
+    label.TextColor3 = Color3.fromRGB(255, 230, 180)
+    label.TextScaled = true
+    label.TextWrapped = true
+    label.Font = Enum.Font.GothamBold
+    label.Parent = gui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 14)
+    corner.Parent = label
+
+    local sizeLimit = Instance.new("UITextSizeConstraint")
+    sizeLimit.MinTextSize = 12
+    sizeLimit.MaxTextSize = 22
+    sizeLimit.Parent = label
+
+    gui.Parent = playerGui
+    task.delay(9, function()
+        if gui.Parent then
+            gui:Destroy()
+        end
+    end)
+end
+
 local function handleFeastCinematic(stage: any, scene: any)
     if typeof(stage) ~= "string" then
         return
@@ -241,26 +333,44 @@ local function handleFeastCinematic(stage: any, scene: any)
         return
     end
 
-    if stage == "oven" and typeof(scene) == "Instance" then
-        local marker = scene:FindFirstChild("OvenCamera")
+    local markerName = if stage == "oven"
+        then "OvenCamera"
+        elseif stage == "oven_close" then "OvenCloseCamera"
+        elseif stage == "dining" then "DiningCamera"
+        else nil
+    if markerName and typeof(scene) == "Instance" then
+        if stage == "oven" then
+            destroyExistingFinalMessageGuis()
+            Players.LocalPlayer.PlayerGui:SetAttribute(FINAL_MESSAGE_ACTIVE_ATTRIBUTE, nil)
+            hideGameplayHudForFeast()
+        end
+        if stage == "dining" then
+            destroyExistingFinalMessageGuis()
+            Players.LocalPlayer.PlayerGui:SetAttribute(FINAL_MESSAGE_ACTIVE_ATTRIBUTE, nil)
+        end
+
+        local marker = scene:FindFirstChild(markerName)
         if marker and marker:IsA("BasePart") then
             camera.CameraType = Enum.CameraType.Scriptable
             local tween = TweenService:Create(camera, CAMERA_TWEEN, {
                 CFrame = marker.CFrame,
-                FieldOfView = 48,
+                FieldOfView = if stage == "oven_close" then 44 else 50,
             })
             tween:Play()
         end
         return
     end
 
-    if stage == "dining" then
+    if stage == "dining_ready" then
+        restoreGameplayHudAfterFeast()
         camera.CameraType = Enum.CameraType.Custom
         camera.FieldOfView = 70
-        local finaleGui = Players.LocalPlayer.PlayerGui:FindFirstChild("FinalMessageRevealGui")
-        if finaleGui then
-            finaleGui:Destroy()
+        local character = Players.LocalPlayer.Character
+        local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+        if humanoid then
+            camera.CameraSubject = humanoid
         end
+        showFeastInstruction()
         MemoryTourDialogueController.resume()
         MemoryTourCameraController.resume()
         active = false

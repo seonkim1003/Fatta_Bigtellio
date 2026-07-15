@@ -1,0 +1,31 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 60000,
+    "arguments": {
+      "datamodel_type": "Server",
+      "code": "local playerPos = Vector3.new(23, 26, 189)\nlocal camPos = Vector3.new(91, 64, 177)\nlocal hits = {}\nfor _, inst in workspace:GetDescendants() do\n  if inst:IsA('BasePart') then\n    local d = (inst.Position - camPos).Magnitude\n    if d < 200 then\n      local c = inst.Color\n      local r,g,b = math.floor(c.R*255+0.5), math.floor(c.G*255+0.5), math.floor(c.B*255+0.5)\n      local sx,sy,sz = inst.Size.X, inst.Size.Y, inst.Size.Z\n      local hasStuds = tostring(inst.TopSurface):find('Stud') ~= nil or tostring(inst.BottomSurface):find('Stud') ~= nil\n      local greenish = g > 90 and g >= r - 20 and g > b\n      local tall = sy > 8\n      local wallLike = tall and ((sx >= 10 and sz <= 8) or (sz >= 10 and sx <= 8))\n      if (greenish and wallLike) or (hasStuds and tall and (sx>=8 or sz>=8)) then\n        table.insert(hits, {\n          path = inst:GetFullName(),\n          name = inst.Name,\n          d = math.floor(d),\n          size = {math.floor(sx*10)/10, math.floor(sy*10)/10, math.floor(sz*10)/10},\n          pos = {math.floor(inst.Position.X), math.floor(inst.Position.Y), math.floor(inst.Position.Z)},\n          color = {r,g,b},\n          mat = tostring(inst.Material),\n          top = tostring(inst.TopSurface),\n          hasStuds = hasStuds,\n          greenish = greenish,\n        })\n      end\n    end\n  end\nend\ntable.sort(hits, function(a,b) return a.d < b.d end)\n-- also list folders near camera via nearby model parents\nlocal parents = {}\nfor _,h in hits do\n  local p = h.path:match('Workspace%.World%.([^.]+)')\n  if p then parents[p] = (parents[p] or 0) + 1 end\nend\nlocal limited = {}\nfor i=1, math.min(50, #hits) do limited[i] = hits[i] end\nreturn {count=#hits, parents=parents, near=limited}"
+    }
+  },
+  {
+    "name": "search_game_tree",
+    "arguments": {
+      "path": "Workspace.World.FatChudWallQuadrant",
+      "max_depth": 3,
+      "head_limit": 60
+    }
+  },
+  {
+    "name": "search_game_tree",
+    "arguments": {
+      "path": "Workspace.World",
+      "keywords": "Wall,Barrier,Room,Corridor,Laser",
+      "max_depth": 3,
+      "head_limit": 80
+    }
+  }
+]

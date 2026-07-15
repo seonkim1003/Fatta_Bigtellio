@@ -10,6 +10,7 @@ return table.freeze({
     MISSION_GOAL = 25,
     MISSION_ATTRIBUTE = "GigiBurgerMission",
     QUEST_COMPLETE_ATTRIBUTE = "GigiQuestComplete",
+    -- Gigi statue asset (thumbnail = face icon).
     INTRO_LINES = table.freeze({
         "Ugh. Look at Fattiello.",
         "She's so fat. Disgusting.",

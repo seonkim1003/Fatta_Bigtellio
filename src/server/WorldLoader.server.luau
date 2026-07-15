@@ -8,8 +8,46 @@ local InsertService = game:GetService("InsertService")
 
 local WORLD_ASSET_ID = 8056208650
 local WORLD_NAME = "World"
+local FALLBACK_GRASS_SIZE = Vector3.new(512, 1, 512)
+local FALLBACK_GRASS_COLOR = Color3.fromRGB(88, 142, 72)
 local SPAWN_POSITION_RATIO = 0.2
 local BUTTER_SURFACE_OFFSET = 1
+
+local function ensureGrassplate(world: Instance): BasePart
+    local existing = world:FindFirstChild("Grassplate", true)
+    if existing and existing:IsA("BasePart") then
+        return existing
+    end
+
+    if existing then
+        existing:Destroy()
+    end
+
+    -- The catalog recovery asset has changed in the past and can load only its
+    -- decorative border pieces. Keep the playable world deterministic instead
+    -- of allowing every quadrant generator to fail when Grassplate is absent.
+    for _, child in world:GetChildren() do
+        if child.Name == "BarrierPart" then
+            child:Destroy()
+        end
+    end
+
+    local grass = Instance.new("Part")
+    grass.Name = "Grassplate"
+    grass.Size = FALLBACK_GRASS_SIZE
+    grass.CFrame = CFrame.new(0, 0, 0)
+    grass.Anchored = true
+    grass.CanCollide = true
+    grass.Material = Enum.Material.Grass
+    grass.Color = FALLBACK_GRASS_COLOR
+    grass.TopSurface = Enum.SurfaceType.Smooth
+    grass.BottomSurface = Enum.SurfaceType.Smooth
+    grass:SetAttribute("GeneratedFallback", true)
+    grass.Parent = world
+
+    warn("Catalog world was missing Grassplate; generated the 512x512 recovery base")
+    return grass
+end
 
 local function stripMapBorders(world: Instance)
     -- The catalog world is "Grass Baseplate With Surrounding Border". Drop the
@@ -38,11 +76,7 @@ local function sanitizeWorld(world: Instance)
 end
 
 local function ensureSpawn(world: Instance)
-    local grass = world:FindFirstChild("Grassplate", true)
-    if not grass or not grass:IsA("BasePart") then
-        warn("World is missing Grassplate; a spawn could not be positioned")
-        return
-    end
+    local grass = ensureGrassplate(world)
 
     local existing = workspace:FindFirstChild("BirthdaySpawn")
     local spawn: SpawnLocation
@@ -77,6 +111,7 @@ end
 local existingWorld = workspace:FindFirstChild(WORLD_NAME)
 if existingWorld then
     sanitizeWorld(existingWorld)
+    ensureGrassplate(existingWorld)
     ensureSpawn(existingWorld)
     return
 end
@@ -103,6 +138,7 @@ sanitizeWorld(world)
 world.Name = WORLD_NAME
 world:SetAttribute("SourceAssetId", WORLD_ASSET_ID)
 world:SetAttribute("SourceAssetName", "Grass Baseplate With Surrounding Border")
+ensureGrassplate(world)
 
 if world ~= container then
     world.Parent = workspace

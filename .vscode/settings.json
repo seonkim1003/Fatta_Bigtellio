@@ -1,16 +1,43 @@
 {
   "editor.formatOnSave": true,
+  "editor.linkedEditing": true,
   "files.eol": "\n",
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
+  "files.exclude": {
+    "**/check.rbxlx": true
+  },
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/work/**": true,
+    "**/.git/objects/**": true
+  },
+  "search.exclude": {
+    "**/build/**": true,
+    "**/work/**": true,
+    "**/Packages/**": true,
+    "**/ServerPackages/**": true
+  },
   "luau-lsp.platform.type": "roblox",
   "luau-lsp.sourcemap.enabled": true,
   "luau-lsp.sourcemap.autogenerate": true,
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
+  "rojo.projectFile": "default.project.json",
+  "rojo.additionalProjectPaths": [],
+  "rojo.automatedUpdates": "aggressive",
   "luau-lsp.types.definitionFiles": ["types/roblox.d.luau"],
+  "luau-lsp.completion.imports.enabled": true,
+  "luau-lsp.completion.imports.suggestServices": true,
+  "luau-lsp.inlayHints.parameterNames": "literals",
   "selene.std": "roblox",
   "[luau]": {
     "editor.defaultFormatter": "JohnnyMorganz.stylua",
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "editor.suggestSelection": "first",
+    "editor.quickSuggestions": {
+      "other": "on",
+      "comments": "off",
+      "strings": "on"
+    }
   }
 }

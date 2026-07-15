@@ -1,0 +1,20 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "start_stop_play",
+    "arguments": { "is_start": false },
+    "timeoutMs": 60000
+  },
+  {
+    "name": "start_stop_play",
+    "arguments": { "is_start": true },
+    "timeoutMs": 60000
+  },
+  {
+    "name": "get_studio_state",
+    "arguments": {}
+  }
+]

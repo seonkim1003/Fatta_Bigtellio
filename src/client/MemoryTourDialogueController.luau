@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
+local DialoguePortrait = require(script.Parent.DialoguePortrait)
 
 type DialogueLine = {
     speaker: string,
@@ -23,6 +24,11 @@ local queue: { DialogueLine } = {}
 local screenGui: ScreenGui? = nil
 local speakerLabel: TextLabel? = nil
 local bodyLabel: TextLabel? = nil
+local portraitWidgets: {
+    frame: Frame,
+    image: Frame,
+    stroke: UIStroke,
+}? = nil
 
 local MemoryTourDialogueController = {}
 
@@ -32,20 +38,22 @@ local function createGui(): (ScreenGui, TextLabel, TextLabel)
     gui.ResetOnSpawn = false
     gui.IgnoreGuiInset = true
     gui.DisplayOrder = 25
+    gui.ClipToDeviceSafeArea = false
 
     local frame = Instance.new("Frame")
     frame.Name = "DialogueCard"
     frame.AnchorPoint = Vector2.new(0.5, 1)
-    frame.Position = UDim2.fromScale(0.5, 0.91)
-    frame.Size = UDim2.fromScale(0.72, 0.16)
+    frame.Position = UDim2.new(0.5, 0, 1, -12)
+    frame.Size = UDim2.fromScale(0.72, 0.18)
     frame.BackgroundColor3 = DARK
     frame.BackgroundTransparency = 0.08
     frame.BorderSizePixel = 0
+    frame.ClipsDescendants = false
     frame.Parent = gui
 
     local sizeConstraint = Instance.new("UISizeConstraint")
-    sizeConstraint.MinSize = Vector2.new(280, 105)
-    sizeConstraint.MaxSize = Vector2.new(760, 160)
+    sizeConstraint.MinSize = Vector2.new(320, 120)
+    sizeConstraint.MaxSize = Vector2.new(760, 170)
     sizeConstraint.Parent = frame
 
     local corner = Instance.new("UICorner")
@@ -58,10 +66,13 @@ local function createGui(): (ScreenGui, TextLabel, TextLabel)
     stroke.Thickness = 2
     stroke.Parent = frame
 
+    portraitWidgets = DialoguePortrait.mountRambo(frame, RAMBO_COLOR, "TopLeft")
+
+    local textLeftScale = 0.16
     local speaker = Instance.new("TextLabel")
     speaker.Name = "Speaker"
-    speaker.Position = UDim2.fromScale(0.04, 0.08)
-    speaker.Size = UDim2.fromScale(0.92, 0.27)
+    speaker.Position = UDim2.fromScale(textLeftScale, 0.08)
+    speaker.Size = UDim2.fromScale(0.8, 0.27)
     speaker.BackgroundTransparency = 1
     speaker.TextXAlignment = Enum.TextXAlignment.Left
     speaker.TextScaled = true
@@ -75,8 +86,8 @@ local function createGui(): (ScreenGui, TextLabel, TextLabel)
 
     local body = Instance.new("TextLabel")
     body.Name = "Body"
-    body.Position = UDim2.fromScale(0.04, 0.37)
-    body.Size = UDim2.fromScale(0.92, 0.52)
+    body.Position = UDim2.fromScale(textLeftScale, 0.37)
+    body.Size = UDim2.fromScale(0.8, 0.52)
     body.BackgroundTransparency = 1
     body.TextColor3 = CREAM
     body.TextXAlignment = Enum.TextXAlignment.Left
@@ -94,6 +105,20 @@ local function createGui(): (ScreenGui, TextLabel, TextLabel)
     gui.Enabled = false
     gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
     return gui, speaker, body
+end
+
+local function setSpeakerPortrait(speakerName: string)
+    local widgets = portraitWidgets
+    if not widgets then
+        return
+    end
+
+    local isGigi = speakerName == "Gigi"
+    if isGigi then
+        DialoguePortrait.setGigi(widgets, GIGI_COLOR)
+    else
+        DialoguePortrait.setRambo(widgets, RAMBO_COLOR)
+    end
 end
 
 local function ensureGui()
@@ -122,6 +147,7 @@ local function displayQueue()
             if gui and speaker and body then
                 speaker.Text = line.speaker
                 speaker.TextColor3 = if line.speaker == "Gigi" then GIGI_COLOR else RAMBO_COLOR
+                setSpeakerPortrait(line.speaker)
                 body.Text = line.text
                 gui.Enabled = true
                 task.wait(DISPLAY_SECONDS)

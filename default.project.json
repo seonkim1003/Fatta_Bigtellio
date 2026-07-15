@@ -1,6 +1,6 @@
 {
   "name": "FattieBigetellio",
-  "emitLegacyScripts": false,
+  "emitLegacyScripts": true,
   "globIgnorePaths": ["**/*.md", "**/.gitkeep", "**/*.spec.luau"],
   "tree": {
     "$className": "DataModel",

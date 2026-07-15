@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
 local RamboDialogue =
     require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RamboDialogue"))
+local DialoguePortrait = require(script.Parent.DialoguePortrait)
 local FlightController = require(script.Parent.FlightController)
 
 local CAMERA_TWEEN_INFO = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -19,6 +20,17 @@ local CUTSCENE_FOV = 38
 local DEFAULT_FOV = 70
 local DEFAULT_WALK_SPEED = 16
 local DEFAULT_JUMP_HEIGHT = 7.2
+local SECRET_PAGES = table.freeze({
+    "you're gay.",
+    [[Dear Bella,
+
+You're just a fat fricking chud and I really do hate you. So to showcase my hate i made a game that displays you're obesity and chudness. It took me so long to make this because it takes to load in pictures of you due to how much space it takes up.
+
+Enjoy it.
+
+Sincerely,
+Isaac]],
+})
 
 type StartPayload = {
     lines: { string },
@@ -52,6 +64,7 @@ local bodyLabel: TextLabel? = nil
 local hintLabel: TextLabel? = nil
 local choiceFrame: Frame? = nil
 local paperGui: ScreenGui? = nil
+local secretPage = 1
 
 local RamboDialogueController = {}
 
@@ -149,14 +162,13 @@ local function ensurePaperGui()
     aspect.AspectRatio = 0.72
     aspect.Parent = paper
 
-    -- Empty body for future secret text.
     local text = Instance.new("TextLabel")
     text.Name = "SecretText"
     text.BackgroundTransparency = 1
     text.Position = UDim2.fromScale(0.1, 0.12)
     text.Size = UDim2.fromScale(0.8, 0.76)
     text.Font = Enum.Font.Fondamento
-    text.Text = ""
+    text.Text = SECRET_PAGES[1]
     text.TextColor3 = Color3.fromRGB(55, 38, 22)
     text.TextSize = 28
     text.TextWrapped = true
@@ -181,6 +193,53 @@ local function ensurePaperGui()
     closeCorner.CornerRadius = UDim.new(0, 10)
     closeCorner.Parent = close
 
+    local pageNumber = Instance.new("TextLabel")
+    pageNumber.Name = "PageNumber"
+    pageNumber.AnchorPoint = Vector2.new(0.5, 1)
+    pageNumber.Position = UDim2.new(0.5, 0, 1, -20)
+    pageNumber.Size = UDim2.fromOffset(80, 30)
+    pageNumber.BackgroundTransparency = 1
+    pageNumber.Font = Enum.Font.Fondamento
+    pageNumber.Text = "1 / 2"
+    pageNumber.TextColor3 = Color3.fromRGB(92, 68, 36)
+    pageNumber.TextSize = 18
+    pageNumber.Parent = paper
+
+    local pageTurn = Instance.new("TextButton")
+    pageTurn.Name = "PageTurn"
+    pageTurn.AnchorPoint = Vector2.new(1, 1)
+    pageTurn.Position = UDim2.new(1, -24, 1, -16)
+    pageTurn.Size = UDim2.fromOffset(116, 40)
+    pageTurn.BackgroundColor3 = Color3.fromRGB(92, 68, 36)
+    pageTurn.BorderSizePixel = 0
+    pageTurn.Font = Enum.Font.GothamBold
+    pageTurn.Text = "NEXT >"
+    pageTurn.TextColor3 = Color3.fromRGB(255, 236, 200)
+    pageTurn.TextSize = 17
+    pageTurn.Parent = paper
+
+    local pageTurnCorner = Instance.new("UICorner")
+    pageTurnCorner.CornerRadius = UDim.new(0, 9)
+    pageTurnCorner.Parent = pageTurn
+
+    local function showPage(page: number)
+        secretPage = math.clamp(page, 1, #SECRET_PAGES)
+        text.Text = SECRET_PAGES[secretPage]
+        text.TextSize = if secretPage == 1 then 34 else 22
+        text.TextXAlignment = if secretPage == 1
+            then Enum.TextXAlignment.Center
+            else Enum.TextXAlignment.Left
+        text.TextYAlignment = if secretPage == 1
+            then Enum.TextYAlignment.Center
+            else Enum.TextYAlignment.Top
+        pageNumber.Text = string.format("%d / %d", secretPage, #SECRET_PAGES)
+        pageTurn.Text = if secretPage == 1 then "NEXT >" else "< BACK"
+    end
+
+    pageTurn.Activated:Connect(function()
+        showPage(if secretPage == 1 then 2 else 1)
+    end)
+
     local function hide()
         screenGui.Enabled = false
     end
@@ -188,11 +247,28 @@ local function ensurePaperGui()
     dim.Activated:Connect(hide)
 
     paperGui = screenGui
+    showPage(1)
 end
 
 local function showSecretPaper()
     ensurePaperGui()
     if paperGui then
+        local text = paperGui:FindFirstChild("SecretText", true)
+        local pageNumber = paperGui:FindFirstChild("PageNumber", true)
+        local pageTurn = paperGui:FindFirstChild("PageTurn", true)
+        secretPage = 1
+        if text and text:IsA("TextLabel") then
+            text.Text = SECRET_PAGES[1]
+            text.TextSize = 34
+            text.TextXAlignment = Enum.TextXAlignment.Center
+            text.TextYAlignment = Enum.TextYAlignment.Center
+        end
+        if pageNumber and pageNumber:IsA("TextLabel") then
+            pageNumber.Text = string.format("1 / %d", #SECRET_PAGES)
+        end
+        if pageTurn and pageTurn:IsA("TextButton") then
+            pageTurn.Text = "NEXT >"
+        end
         paperGui.Enabled = true
     end
 end
@@ -234,6 +310,7 @@ local function ensureGui()
     panel.BackgroundTransparency = 0.08
     panel.BorderSizePixel = 0
     panel.Active = false
+    panel.ClipsDescendants = false
     panel.Parent = screenGui
 
     local panelCorner = Instance.new("UICorner")
@@ -250,11 +327,20 @@ local function ensureGui()
     maxSize.MaxSize = Vector2.new(760, 240)
     maxSize.Parent = panel
 
+    local textLeft = DialoguePortrait.contentLeftOffset()
+    local portraitOk, portraitErr = pcall(function()
+        DialoguePortrait.mountRambo(panel, Color3.fromRGB(255, 214, 120), "TopLeft")
+    end)
+    if not portraitOk then
+        warn("[RamboDialogue] portrait mount failed:", portraitErr)
+        textLeft = 22
+    end
+
     local speaker = Instance.new("TextLabel")
     speaker.Name = "Speaker"
     speaker.BackgroundTransparency = 1
-    speaker.Position = UDim2.fromOffset(22, 14)
-    speaker.Size = UDim2.new(1, -44, 0, 28)
+    speaker.Position = UDim2.fromOffset(textLeft, 14)
+    speaker.Size = UDim2.new(1, -(textLeft + 22), 0, 28)
     speaker.Font = Enum.Font.GothamBold
     speaker.Text = RamboDialogue.SPEAKER
     speaker.TextColor3 = Color3.fromRGB(255, 214, 120)
@@ -265,8 +351,8 @@ local function ensureGui()
     local body = Instance.new("TextLabel")
     body.Name = "Body"
     body.BackgroundTransparency = 1
-    body.Position = UDim2.fromOffset(22, 48)
-    body.Size = UDim2.new(1, -44, 0, 60)
+    body.Position = UDim2.fromOffset(textLeft, 48)
+    body.Size = UDim2.new(1, -(textLeft + 22), 0, 60)
     body.Font = Enum.Font.Gotham
     body.Text = ""
     body.TextColor3 = Color3.fromRGB(245, 245, 245)
@@ -703,7 +789,8 @@ function RamboDialogueController.start()
     end
     started = true
 
-    ensureGui()
+    -- Do not build the dialogue GUI (or Rambo face mosaic) at startup.
+    -- A mosaic failure must not prevent RamboDialogueStart / portal locking from wiring.
     Remotes.get().RamboDialogueStart.OnClientEvent:Connect(function(payload: any)
         if typeof(payload) ~= "table" then
             return

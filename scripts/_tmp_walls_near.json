@@ -1,0 +1,22 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "search_game_tree",
+    "arguments": {
+      "path": "Workspace.World.SharedGamesQuadrant",
+      "max_depth": 4,
+      "head_limit": 120
+    }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 45000,
+    "arguments": {
+      "datamodel_type": "Server",
+      "code": "local cam = Vector3.new(91, 64, 177)\nlocal hits = {}\nfor _, inst in workspace:GetDescendants() do\n  if inst:IsA('BasePart') then\n    local d = (inst.Position - cam).Magnitude\n    if d < 120 then\n      local c = inst.Color\n      local r,g,b = math.floor(c.R*255+0.5), math.floor(c.G*255+0.5), math.floor(c.B*255+0.5)\n      local sx,sy,sz = inst.Size.X, inst.Size.Y, inst.Size.Z\n      -- thick walls: tall-ish and one horizontal axis long\n      local thick = sy > 6 and ((sx > 8 and sz < 5) or (sz > 8 and sx < 5))\n      local greenish = g > 80 and g > r and g > b\n      local purpleish = b > 120 and r > 80 and g < 120\n      local hotPink = r > 200 and b > 150 and g < 120 and (inst.Material == Enum.Material.Neon or sy < 3)\n      if thick or purpleish or hotPink then\n        table.insert(hits, {\n          path = inst:GetFullName(),\n          name = inst.Name,\n          parent = inst.Parent and inst.Parent.Name or '',\n          d = math.floor(d),\n          size = {math.floor(sx), math.floor(sy), math.floor(sz)},\n          pos = {math.floor(inst.Position.X), math.floor(inst.Position.Y), math.floor(inst.Position.Z)},\n          color = {r,g,b},\n          mat = tostring(inst.Material),\n          thick = thick,\n          purpleish = purpleish,\n          hotPink = hotPink,\n          greenish = greenish,\n        })\n      end\n    end\n  end\nend\ntable.sort(hits, function(a,b) return a.d < b.d end)\nlocal out = {}\nfor i=1, math.min(40, #hits) do out[i]=hits[i] end\nreturn {count=#hits, near=out}"
+    }
+  }
+]

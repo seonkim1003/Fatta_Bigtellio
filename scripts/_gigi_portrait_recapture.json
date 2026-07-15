@@ -1,0 +1,27 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 30000,
+    "arguments": {
+      "datamodel_type": "Client",
+      "code": "local pg = game.Players.LocalPlayer.PlayerGui\nlocal gui = pg:FindFirstChild('GigiDialogueGui')\nif not gui then return {ok=false, reason='no gui'} end\ngui.Enabled = true\ngui.DisplayOrder = 100\nlocal panel = gui:FindFirstChild('DialoguePanel') or gui:FindFirstChild('Panel') or gui:FindFirstChildWhichIsA('Frame')\nif panel then panel.Visible = true end\nlocal portrait = gui:FindFirstChild('Portrait', true)\nlocal face = portrait and portrait:FindFirstChild('Face')\nlocal mosaic = portrait and portrait:FindFirstChild('GigiFaceMosaic')\nlocal cam = workspace.CurrentCamera\nif cam and panel and panel:IsA('GuiObject') then\n  -- nudge camera back so 3D props don't fill screen\n  local subject = cam.CameraSubject\n  cam.CameraType = Enum.CameraType.Custom\nend\nlocal function rect(inst)\n  if not inst or not inst:IsA('GuiObject') then return nil end\n  local p = inst.AbsolutePosition\n  local s = inst.AbsoluteSize\n  return {x=p.X,y=p.Y,w=s.X,h=s.Y,visible=inst.Visible,trans=inst.BackgroundTransparency}\nend\nlocal info = {\n  ok=true,\n  guiEnabled=gui.Enabled,\n  displayOrder=gui.DisplayOrder,\n  kids={},\n  panel=rect(panel),\n  portrait=rect(portrait),\n  face=rect(face),\n  faceVisible=face and face.Visible,\n  mosaicExists=mosaic~=nil,\n  imageContent=face and tostring(face.ImageContent) or nil,\n}\nif face then\n  local okObj, obj = pcall(function() return face.ImageContent.Object end)\n  if okObj and obj then\n    info.objectClass=obj.ClassName\n    if obj:IsA('EditableImage') then info.editableSize=tostring(obj.Size) end\n  end\nend\nfor _,c in ipairs(gui:GetChildren()) do table.insert(info.kids, c.Name..':'..c.ClassName) end\nreturn info"
+    }
+  },
+  {
+    "name": "user_keyboard_input",
+    "timeoutMs": 15000,
+    "arguments": {
+      "datamodel_type": "Client",
+      "actions": [{ "action": "wait", "wait_time_ms": 500 }]
+    }
+  },
+  {
+    "name": "screen_capture",
+    "arguments": { "capture_id": "GigiIconAfterEnable2" },
+    "timeoutMs": 60000
+  }
+]

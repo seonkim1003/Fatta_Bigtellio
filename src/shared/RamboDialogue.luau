@@ -16,6 +16,7 @@ return table.freeze({
     LIGHTNING_SOUND_ID = "rbxassetid://9120021541",
     -- Placeholder parchment look; swap Image for art later.
     SECRET_PAPER_IMAGE = "rbxassetid://15517603373",
+    -- Face icon uses the embedded local photo (src/client/RamboPortraitPixels.luau).
     INTRO_LINES = table.freeze({
         "Woof. Name's Rambo.",
         "I keep watch over this butter patch.",

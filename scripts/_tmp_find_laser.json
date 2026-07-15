@@ -1,0 +1,14 @@
+[
+  {
+    "name": "set_active_studio",
+    "arguments": { "studio_id": "c36ebdc5-0896-48b9-8ca9-e7656206a046" }
+  },
+  {
+    "name": "execute_luau",
+    "timeoutMs": 60000,
+    "arguments": {
+      "datamodel_type": "Server",
+      "code": "local results = {}\nlocal neonPink = {}\nfor _, inst in workspace:GetDescendants() do\n  if inst:IsA('BasePart') then\n    local c = inst.Color\n    local r,g,b = math.floor(c.R*255+0.5), math.floor(c.G*255+0.5), math.floor(c.B*255+0.5)\n    -- neon pink / magenta beam candidates\n    local isPink = (r > 200 and g < 160 and b > 140) or (r > 220 and g < 100 and b > 180)\n    local isNeon = inst.Material == Enum.Material.Neon\n    if isPink and (isNeon or inst.Size.Y < 2 or inst.Size.X > 10 or inst.Size.Z > 10) then\n      table.insert(neonPink, {\n        path = inst:GetFullName(),\n        size = {inst.Size.X, inst.Size.Y, inst.Size.Z},\n        pos = {math.floor(inst.Position.X), math.floor(inst.Position.Y), math.floor(inst.Position.Z)},\n        color = {r,g,b},\n        material = tostring(inst.Material),\n        parent = inst.Parent and inst.Parent.Name or nil,\n      })\n    end\n  end\nend\n-- also find purple thin parts near pink\nlocal purple = {}\nfor _, inst in workspace:GetDescendants() do\n  if inst:IsA('BasePart') then\n    local c = inst.Color\n    local r,g,b = math.floor(c.R*255+0.5), math.floor(c.G*255+0.5), math.floor(c.B*255+0.5)\n    if r > 100 and r < 200 and g < 100 and b > 150 and math.min(inst.Size.X, inst.Size.Z) < 2 then\n      table.insert(purple, {\n        path = inst:GetFullName(),\n        size = {inst.Size.X, inst.Size.Y, inst.Size.Z},\n        pos = {math.floor(inst.Position.X), math.floor(inst.Position.Y), math.floor(inst.Position.Z)},\n        color = {r,g,b},\n      })\n    end\n  end\nend\nreturn { pinkCount = #neonPink, pink = neonPink, purpleCount = #purple, purpleSample = {purple[1], purple[2], purple[3], purple[4]} }"
+    }
+  }
+]
